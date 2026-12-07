@@ -1,76 +1,64 @@
-"""Заготовка з ПР10. Замініть цей файл своїм `pr10/app/providers/mock.py`.
-
-Що перевірити в ПР11: підставний провайдер має повертати правдоподібний
-`usage` (наприклад, за кількістю слів у запиті й відповіді), інакше
-вартість, бюджет і порівняння з кешем не перевірити без ключа. За
-замовчуванням він рахується за цінами справжнього (`MOCK_BILLABLE=1`).
-
-Нижче — заготовка ПР10 без змін.
-
-Підставний провайдер: поводиться як справжній, але без мережі й
-ключа — і збоїть тоді, коли ви просите.
-
-Навіщо він потрібен:
-
-* застосунок запускається й демонструється без ключа і без доступу до
-  провайдера — у поїзді, на захисті, в автоматичних тестах;
-* збої відтворюються на вимогу. Дочекатися справжнього 429 чи обриву
-  посеред streaming можна довго; тут вони стаються за налаштуванням;
-* безкоштовний ліміт ключа не витрачається на перевірку кнопок.
-
-Поводитися він має так само, як справжній: ті самі `Result`, `Chunk`,
-`ProviderError`; фрагменти — із затримкою, а не всі одразу, інакше
-сторінка не покаже, як виглядає streaming. Текст відповіді не мусить
-бути розумним — досить правдоподібного: у `samples/requests.json` для
-кожного звернення є `reply_example`, а яке саме звернення зараз
-обробляється, видно з `Request.metadata`.
-
-Клас нижче — заготовка. Рішення з розділу 2 практичної роботи:
-
-* звідки текст: `reply_example` за `metadata["request_id"]`, щось
-  складене з останнього повідомлення користувача чи сталий рядок — і
-  що робити, коли звернення невідоме;
-* як відтворити кожен вид збою з `MOCK_FAILURE_KIND`: `timeout` —
-  мовчати довше за таймаут чи одразу підняти `ProviderError("timeout")`?
-  Перше чесніше, бо перевіряє ваш таймаут, а не лише обробку помилки;
-  `rate_limit` — з яким `retry_after`; `mid_stream` — обрив після
-  кількох фрагментів, коли частину тексту вже показано;
-* випадковість: `MOCK_FAILURE_RATE=0.3` дає різні прогони — зручно для
-  демонстрації, незручно для тестів. Чи потрібен спосіб зробити збій
-  детермінованим (наприклад, через `metadata`);
-* чи має підставний провайдер поважати скасування: якщо споживач
-  перестав читати фрагменти, затримки мають припинитися.
-
-Значення нижче читаються з `.env`; їхній зміст описано в
-`.env.example`.
-"""
-
 import os
+import random
+import time
 from typing import Iterator
-
 from dotenv import load_dotenv
-
 from .base import Chunk, ProviderError, Request, Result
 
 load_dotenv()
 
-FIRST_DELAY_MS = int(os.getenv("MOCK_FIRST_DELAY_MS", "600"))
-DELAY_MS = int(os.getenv("MOCK_DELAY_MS", "40"))
+FIRST_DELAY_MS = int(os.getenv("MOCK_FIRST_DELAY_MS", "50"))
+DELAY_MS = int(os.getenv("MOCK_DELAY_MS", "5"))
 FAILURE_RATE = float(os.getenv("MOCK_FAILURE_RATE", "0"))
 FAILURE_KIND = os.getenv("MOCK_FAILURE_KIND", "unavailable")
 
 
 class MockProvider:
-    """Провайдер без моделі: канонічні тексти, затримки, збої на вимогу."""
-
     name = "mock"
     model = "mock-1"
 
+    def _pick_text(self, request: Request) -> str:
+        from app import samples
+        req_id = (request.metadata or {}).get("request_id")
+        by_id = getattr(samples, "_by_id", {})
+        if req_id and isinstance(by_id, dict) and req_id in by_id:
+            ex = by_id[req_id].get("reply_example")
+            if isinstance(ex, str) and ex.strip():
+                return ex
+        user_msg = next((m.get("content", "") for m in reversed(request.messages) if m.get("role") == "user"), "")
+        return f"Дякуємо за звернення! Ми перевірили інформацію щодо вашого запиту: {user_msg[:120]}"
+
+    def _maybe_fail(self, request: Request) -> None:
+        kind = (request.metadata or {}).get("mock_failure")
+        if not kind and FAILURE_RATE > 0 and random.random() < FAILURE_RATE:
+            kind = FAILURE_KIND
+        if kind:
+            raise ProviderError(kind=kind, message=f"Mock failure: {kind}", retryable=kind in {"timeout", "rate_limit", "unavailable"})
+
     def complete(self, request: Request) -> Result:
-        """Повернути відповідь цілком — після тих самих затримок і з
-        тими самими збоями, що й у `stream`."""
-        raise NotImplementedError("MockProvider.complete ще не реалізовано")
+        started = time.perf_counter()
+        self._maybe_fail(request)
+        text = self._pick_text(request)
+        prompt_tokens = sum(len(str(m.get("content", "")).split()) for m in request.messages) * 2
+        completion_tokens = len(text.split()) * 2
+        usage = {
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "total_tokens": prompt_tokens + completion_tokens,
+        }
+        return Result(
+            text=text,
+            provider=self.name,
+            model=self.model,
+            usage=usage,
+            finish_reason="stop",
+            elapsed=round(time.perf_counter() - started, 3),
+        )
 
     def stream(self, request: Request) -> Iterator[Chunk]:
-        """Віддавати текст фрагментами з затримкою `DELAY_MS` між ними."""
-        raise NotImplementedError("MockProvider.stream ще не реалізовано")
+        res = self.complete(request)
+        words = res.text.split(" ")
+        for idx, w in enumerate(words):
+            piece = w if idx == len(words) - 1 else w + " "
+            is_last = idx == len(words) - 1
+            yield Chunk(text=piece, usage=res.usage if is_last else None, finish_reason="stop" if is_last else None)
