@@ -1,0 +1,37 @@
+{
+  "run_id": "512620fbb5",
+  "customer_id": "C-1001",
+  "text": "Хочу повернути робот-пилесос за номером замовлення 40412, він мені не підійшов.",
+  "status": "failed",
+  "route": null,
+  "steps": [
+    {
+      "n": 1,
+      "name": "parse",
+      "kind": "model",
+      "status": "error",
+      "detail": "Збій моделі на кроці розбору: Час очікування відповіді від моделі вичерпано (timeout).",
+      "input": null,
+      "output": null,
+      "elapsed": null,
+      "usage": null,
+      "at": "2026-12-01T10:38:45+00:00"
+    }
+  ],
+  "data": {},
+  "pending": null,
+  "decision": null,
+  "reply": null,
+  "stopped": "Збій моделі на кроці розбору: Час очікування відповіді від моделі вичерпано (timeout).",
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0
+  },
+  "elapsed": {
+    "model": 0.0,
+    "tools": 0.0
+  },
+  "created_at": "2026-12-01T10:37:58+00:00",
+  "updated_at": "2026-12-01T10:38:45+00:00"
+}

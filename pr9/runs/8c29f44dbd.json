@@ -1,0 +1,37 @@
+{
+  "run_id": "8c29f44dbd",
+  "customer_id": "C-1001",
+  "text": "Хочу повернути робот-пилосос з замовлення 10412, він мені не підійшов",
+  "status": "failed",
+  "route": null,
+  "steps": [
+    {
+      "n": 1,
+      "name": "parse",
+      "kind": "model",
+      "status": "error",
+      "detail": "Збій моделі на кроці розбору: Невірний API-ключ моделі.",
+      "input": null,
+      "output": null,
+      "elapsed": null,
+      "usage": null,
+      "at": "2026-12-01T11:22:25+00:00"
+    }
+  ],
+  "data": {},
+  "pending": null,
+  "decision": null,
+  "reply": null,
+  "stopped": "Збій моделі на кроці розбору: Невірний API-ключ моделі.",
+  "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0
+  },
+  "elapsed": {
+    "model": 0.0,
+    "tools": 0.0
+  },
+  "created_at": "2026-12-01T11:22:24+00:00",
+  "updated_at": "2026-12-01T11:22:25+00:00"
+}

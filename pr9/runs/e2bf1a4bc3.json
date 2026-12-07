@@ -1,0 +1,96 @@
+{
+  "run_id": "e2bf1a4bc3",
+  "customer_id": "C-1001",
+  "text": "Хочу повернути робот-пилосос з замовлення 10412, він мені не підійшов.",
+  "status": "rejected",
+  "route": "return",
+  "steps": [
+    {
+      "n": 1,
+      "name": "parse",
+      "kind": "model",
+      "status": "ok",
+      "detail": "Визначено вид звернення: return",
+      "input": "Хочу повернути робот-пилосос з замовлення 10412, він мені не підійшов.",
+      "output": {
+        "intent": "return",
+        "order_id": "10412",
+        "item_query": "робот-пилосос",
+        "reason_category": "not_suitable",
+        "reason_text": "не підійшов",
+        "multiple_actions": false
+      },
+      "elapsed": 0.894,
+      "usage": {
+        "prompt_tokens": 526,
+        "completion_tokens": 193,
+        "total_tokens": 719
+      },
+      "at": "2026-12-01T11:40:43+00:00"
+    },
+    {
+      "n": 2,
+      "name": "get_order",
+      "kind": "tool",
+      "status": "rejected",
+      "detail": "Спроба доступу до чужого замовлення",
+      "input": {
+        "tool": "get_order",
+        "args": {
+          "order_id": "10412"
+        }
+      },
+      "output": {
+        "error": "Доступ заборонено: замовлення належить іншому клієнту."
+      },
+      "elapsed": 0.0001,
+      "usage": null,
+      "at": "2026-12-01T11:40:43+00:00"
+    },
+    {
+      "n": 3,
+      "name": "reply",
+      "kind": "model",
+      "status": "ok",
+      "detail": "Відповідь згенеровано та перевірено",
+      "input": {
+        "outcome": "rejected",
+        "reason": "Замовлення з таким номером не знайдено серед замовлень вашого облікового запису.",
+        "fallback_message": "Замовлення №10412 не знайдено у вашому особистому кабінеті. Перевірте, будь ласка, номер замовлення."
+      },
+      "output": "Шановний клієнте,\n\nна жаль, замовлення № 10412 не знайдено у вашому особистому кабінеті. Будь ласка, перевірте правильність номеру замовлення та спробуйте ще раз. Якщо потрібна допомога, звертайтеся – будемо раді допомогти.",
+      "elapsed": 0.709,
+      "usage": {
+        "prompt_tokens": 295,
+        "completion_tokens": 114,
+        "total_tokens": 409
+      },
+      "at": "2026-12-01T11:40:44+00:00"
+    }
+  ],
+  "data": {
+    "parsed": {
+      "intent": "return",
+      "order_id": "10412",
+      "item_query": "робот-пилосос",
+      "reason_category": "not_suitable",
+      "reason_text": "не підійшов",
+      "multiple_actions": false
+    }
+  },
+  "pending": null,
+  "decision": null,
+  "reply": "Шановний клієнте,\n\nна жаль, замовлення № 10412 не знайдено у вашому особистому кабінеті. Будь ласка, перевірте правильність номеру замовлення та спробуйте ще раз. Якщо потрібна допомога, звертайтеся – будемо раді допомогти.",
+  "stopped": null,
+  "usage": {
+    "prompt_tokens": 821,
+    "completion_tokens": 307,
+    "total_tokens": 1128
+  },
+  "elapsed": {
+    "model": 1.603,
+    "tools": 0.0
+  },
+  "created_at": "2026-12-01T11:40:42+00:00",
+  "updated_at": "2026-12-01T11:40:44+00:00"
+}
